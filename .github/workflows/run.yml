@@ -1,37 +1,39 @@
-name: Run HimQuiz Extractor
+name: Run HimQuiz Extractor Bot
 
 on:
   workflow_dispatch:
-
-concurrency:
-  group: himquiz-extractor
-  cancel-in-progress: false
+    inputs:
+      duration_minutes:
+        description: 'Run duration in minutes (Max 350 for ~6 hours)'
+        required: true
+        default: '350'
 
 jobs:
-  extractor:
-    # Keep below the standard GitHub-hosted runner job timeout.
-    timeout-minutes: 345
+  run-bot:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    env:
-      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-      API_ID: ${{ secrets.API_ID }}
-      API_HASH: ${{ secrets.API_HASH }}
-      SESSION_STRING: ${{ secrets.SESSION_STRING }}
-      ADMIN_ID: ${{ secrets.ADMIN_ID }}
-      WORKFLOW_MAX_MINUTES: "345"
-      WARNING_MINUTES: "30"
-      MIN_ACTION_DELAY: "2"
+    timeout-minutes: 360
+
     steps:
-      - name: Checkout repository
+      - name: Checkout Code
         uses: actions/checkout@v4
-      - name: Set up Python
+
+      - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-          cache: pip
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-      - name: Start Telegram receiver
-        run: python bot.py
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Bot On-Demand
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+          SESSION_STRING: ${{ secrets.SESSION_STRING }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+        run: |
+          RUN_SECONDS=$(( ${{ github.event.inputs.duration_minutes }} * 60 ))
+          timeout -s SIGINT ${RUN_SECONDS}s python bot.py || true
