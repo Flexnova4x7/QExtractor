@@ -1,1 +1,37 @@
-Thv
+name: Run HimQuiz Extractor
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: himquiz-extractor
+  cancel-in-progress: false
+
+jobs:
+  extractor:
+    # Keep below the standard GitHub-hosted runner job timeout.
+    timeout-minutes: 345
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      API_ID: ${{ secrets.API_ID }}
+      API_HASH: ${{ secrets.API_HASH }}
+      SESSION_STRING: ${{ secrets.SESSION_STRING }}
+      ADMIN_ID: ${{ secrets.ADMIN_ID }}
+      WORKFLOW_MAX_MINUTES: "345"
+      WARNING_MINUTES: "30"
+      MIN_ACTION_DELAY: "2"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Start Telegram receiver
+        run: python bot.py
