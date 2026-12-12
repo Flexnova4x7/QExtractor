@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       duration_minutes:
-        description: 'Run duration in minutes (Max 350 for ~6 hours)'
+        description: 'Run duration in minutes (Default 30 mins for account safety)'
         required: true
-        default: '350'
+        default: '30'
 
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 60
 
     steps:
       - name: Checkout Code
@@ -36,4 +36,4 @@ jobs:
           ADMIN_ID: ${{ secrets.ADMIN_ID }}
         run: |
           RUN_SECONDS=$(( ${{ github.event.inputs.duration_minutes }} * 60 ))
-          timeout -s SIGINT ${RUN_SECONDS}s python bot.py || true
+          timeout -s SIGINT ${RUN_SECONDS}s python -u bot.py || true
